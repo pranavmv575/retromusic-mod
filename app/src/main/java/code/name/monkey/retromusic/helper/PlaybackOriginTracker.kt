@@ -20,6 +20,7 @@ import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import code.name.monkey.retromusic.EXTRA_ALBUM_ID
 import code.name.monkey.retromusic.EXTRA_ARTIST_ID
 import code.name.monkey.retromusic.EXTRA_ARTIST_NAME
@@ -119,9 +120,8 @@ object PlaybackOriginTracker {
     }
 
     /**
-     * Highlights the currently playing song (and un-highlights the previous one) and scrolls the
-     * RecyclerView so the current song is positioned comfortably in the middle/upper-middle of the
-     * screen with the next song visible underneath it (Poweramp-style).
+     * Updates the highlight cleanly without cross-fade/overlap stutter, and scrolls only when
+     * the currently playing song isn't already visible in the viewport.
      */
     fun scrollToCurrentSong(
         recyclerView: RecyclerView,
@@ -140,17 +140,32 @@ object PlaybackOriginTracker {
         }
         val targetAdapterPosition = songIndex + positionOffset
 
-        if (previousPosition != RecyclerView.NO_POSITION && previousPosition != targetAdapterPosition) {
-            adapter?.notifyItemChanged(previousPosition)
-        }
-        adapter?.notifyItemChanged(targetAdapterPosition)
+        // Disable RecyclerView change animations so the highlight switches cleanly with no ghosting
+        (recyclerView.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
 
+        // Skip redundant rebinds when the same song fires both onPlayingMetaChanged & onPlayStateChanged
+        if (previousPosition != targetAdapterPosition) {
+            if (previousPosition != RecyclerView.NO_POSITION) {
+                adapter?.notifyItemChanged(previousPosition)
+            }
+            adapter?.notifyItemChanged(targetAdapterPosition)
+        }
+
+        // Scroll only if the current song is off-screen or near the very edge
         recyclerView.post {
             val lm = recyclerView.layoutManager
             if (lm is LinearLayoutManager) {
-                val rvHeight = recyclerView.height
-                val offset = if (rvHeight > 0) (rvHeight * 0.35f).toInt() else 0
-                lm.scrollToPositionWithOffset(targetAdapterPosition, offset)
+                val firstVisible = lm.findFirstCompletelyVisibleItemPosition()
+                val lastVisible = lm.findLastCompletelyVisibleItemPosition()
+                val needsScroll =
+                    firstVisible == RecyclerView.NO_POSITION ||
+                        targetAdapterPosition < firstVisible ||
+                        targetAdapterPosition >= lastVisible
+                if (needsScroll) {
+                    val rvHeight = recyclerView.height
+                    val offset = if (rvHeight > 0) (rvHeight * 0.35f).toInt() else 0
+                    lm.scrollToPositionWithOffset(targetAdapterPosition, offset)
+                }
             } else {
                 recyclerView.scrollToPosition(targetAdapterPosition)
             }
