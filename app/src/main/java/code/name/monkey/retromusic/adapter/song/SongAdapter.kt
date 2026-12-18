@@ -40,6 +40,7 @@ import code.name.monkey.retromusic.glide.RetroGlideExtension.songCoverOptions
 import code.name.monkey.retromusic.glide.RetroMusicColoredTarget
 import code.name.monkey.retromusic.helper.MusicPlayerRemote
 import code.name.monkey.retromusic.helper.PlaybackOriginTracker
+import code.name.monkey.retromusic.helper.SongRatingManager
 import code.name.monkey.retromusic.helper.SortOrder
 import code.name.monkey.retromusic.helper.menu.SongMenuHelper
 import code.name.monkey.retromusic.helper.menu.SongsMenuHelper
@@ -60,7 +61,8 @@ open class SongAdapter(
     override val activity: FragmentActivity,
     var dataSet: MutableList<Song>,
     protected var itemLayoutRes: Int,
-    showSectionName: Boolean = true
+    showSectionName: Boolean = true,
+    private val showRatingStars: Boolean = false
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(
     activity,
     R.menu.menu_media_selection
@@ -105,8 +107,14 @@ open class SongAdapter(
         
         // Format artist names using ArtistSeparator
         val formattedArtistName = ArtistSeparator.split(getSongText(song)).joinToString(", ")
-        holder.text?.text = formattedArtistName
-        holder.text2?.text = formattedArtistName
+        val displayArtistText = if (showRatingStars) {
+            val rating = SongRatingManager.getRating(activity, song.id)
+            if (rating > 0) "${SongRatingManager.formatStars(rating)}  •  $formattedArtistName" else formattedArtistName
+        } else {
+            formattedArtistName
+        }
+        holder.text?.text = displayArtistText
+        holder.text2?.text = displayArtistText
 
         val isCurrentSong = MusicPlayerRemote.currentSong.id == song.id
         if (isCurrentSong) {

@@ -38,6 +38,7 @@ import code.name.monkey.retromusic.db.toSong
 import code.name.monkey.retromusic.fragments.base.AbsMainActivityFragment
 import code.name.monkey.retromusic.helper.ICurrentSongScrollable
 import code.name.monkey.retromusic.helper.PlaybackOriginTracker
+import code.name.monkey.retromusic.helper.SongRatingManager
 import code.name.monkey.retromusic.interfaces.IAlbumClickListener
 import code.name.monkey.retromusic.interfaces.IArtistClickListener
 import code.name.monkey.retromusic.model.Album
@@ -171,11 +172,12 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_playlist_de
     }
 
     private fun loadFavorite() {
-        binding.toolbar.setTitle(R.string.favorites)
+        binding.toolbar.setTitle(R.string.rated_songs)
         val songAdapter = SongAdapter(
             requireActivity(),
             mutableListOf(),
-            R.layout.item_list
+            R.layout.item_list,
+            showRatingStars = true
         )
         binding.recyclerView.apply {
             adapter = songAdapter
@@ -183,12 +185,21 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_playlist_de
         }
         activeSongAdapter = songAdapter
         activeSongOffset = 0
-        libraryViewModel.favorites().observe(viewLifecycleOwner) { songEntities ->
-            val songs = songEntities.map { songEntity -> songEntity.toSong() }
-            songAdapter.swapDataSet(songs)
+        var latestAllSongs: List<code.name.monkey.retromusic.model.Song> = emptyList()
+        fun refreshRatedList() {
+            val ratedSongs = SongRatingManager.getRatedSongsOrdered(requireContext(), latestAllSongs)
+            songAdapter.swapDataSet(ratedSongs)
+            binding.empty.isVisible = ratedSongs.isEmpty()
             if (PlaybackOriginTracker.consumePendingScroll()) {
                 scrollToCurrentSong()
             }
+        }
+        libraryViewModel.getSongs().observe(viewLifecycleOwner) { songs ->
+            latestAllSongs = songs
+            refreshRatedList()
+        }
+        SongRatingManager.ratingChanges.observe(viewLifecycleOwner) {
+            refreshRatedList()
         }
     }
 

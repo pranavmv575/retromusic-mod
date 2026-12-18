@@ -46,6 +46,7 @@ import code.name.monkey.retromusic.glide.RetroGlideExtension.profileBannerOption
 import code.name.monkey.retromusic.glide.RetroGlideExtension.songCoverOptions
 import code.name.monkey.retromusic.glide.RetroGlideExtension.userProfileOptions
 import code.name.monkey.retromusic.helper.MusicPlayerRemote
+import code.name.monkey.retromusic.helper.SongRatingManager
 import code.name.monkey.retromusic.interfaces.IScrollHelper
 import code.name.monkey.retromusic.model.Song
 import code.name.monkey.retromusic.util.PreferenceUtil
@@ -84,6 +85,9 @@ class HomeFragment :
         }
         libraryViewModel.getHome().observe(viewLifecycleOwner) {
             homeAdapter.swapData(it)
+        }
+        SongRatingManager.ratingChanges.observe(viewLifecycleOwner) {
+            libraryViewModel.forceReload(ReloadType.HomeSections)
         }
 
         loadProfile()

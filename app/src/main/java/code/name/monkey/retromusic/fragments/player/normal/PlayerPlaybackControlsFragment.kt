@@ -30,6 +30,7 @@ import code.name.monkey.retromusic.fragments.base.AbsPlayerControlsFragment
 import code.name.monkey.retromusic.fragments.base.goToAlbum
 import code.name.monkey.retromusic.fragments.base.goToArtist
 import code.name.monkey.retromusic.helper.MusicPlayerRemote
+import code.name.monkey.retromusic.helper.SongRatingManager
 import code.name.monkey.retromusic.util.PreferenceUtil
 import code.name.monkey.retromusic.util.color.MediaNotificationProcessor
 import com.google.android.material.slider.Slider
@@ -39,6 +40,7 @@ class PlayerPlaybackControlsFragment :
 
     private var _binding: FragmentPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
+    private var ratingAccentColor: Int = 0
 
     override val progressSlider: Slider
         get() = binding.progressSlider
@@ -66,6 +68,7 @@ class PlayerPlaybackControlsFragment :
         _binding = FragmentPlayerPlaybackControlsBinding.bind(view)
 
         setUpPlayPauseFab()
+        setUpRatingBar()
         binding.title.isSelected = true
         binding.text.isSelected = true
         binding.title.setOnClickListener {
@@ -107,9 +110,11 @@ class PlayerPlaybackControlsFragment :
         TintHelper.setTintAuto(binding.playPauseButton, colorFinal, true)
         binding.progressSlider.applyColor(colorFinal)
         volumeFragment?.setTintable(colorFinal)
+        ratingAccentColor = colorFinal
         updateRepeatState()
         updateShuffleState()
         updatePrevNextColor()
+        updateRatingStars()
     }
 
     private fun updateSong() {
@@ -122,6 +127,36 @@ class PlayerPlaybackControlsFragment :
             binding.songInfo.show()
         } else {
             binding.songInfo.hide()
+        }
+        updateRatingStars()
+    }
+
+    private fun setUpRatingBar() {
+        val stars = listOf(binding.star1, binding.star2, binding.star3, binding.star4, binding.star5)
+        stars.forEachIndexed { index, button ->
+            val starValue = index + 1
+            button.setOnClickListener {
+                val songId = MusicPlayerRemote.currentSong.id
+                if (songId != -1L) {
+                    SongRatingManager.toggleOrSetRating(requireContext(), songId, starValue)
+                    updateRatingStars()
+                    it.showBounceAnimation()
+                }
+            }
+        }
+    }
+
+    private fun updateRatingStars() {
+        val b = _binding ?: return
+        val rating = SongRatingManager.getRating(requireContext(), MusicPlayerRemote.currentSong.id)
+        val activeColor = if (ratingAccentColor != 0) ratingAccentColor else accentColor()
+        val inactiveColor = lastDisabledPlaybackControlsColor
+        val stars = listOf(b.star1, b.star2, b.star3, b.star4, b.star5)
+        stars.forEachIndexed { index, button ->
+            val filled = (index + 1) <= rating
+            button.setImageResource(if (filled) R.drawable.ic_star else R.drawable.ic_star_outline)
+            button.setColorFilter(if (filled) activeColor else inactiveColor)
+            button.alpha = if (filled) 1f else 0.55f
         }
     }
 

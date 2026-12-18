@@ -119,10 +119,6 @@ object PlaybackOriginTracker {
         return false
     }
 
-    /**
-     * Updates the highlight cleanly without cross-fade/overlap stutter, and scrolls only when
-     * the currently playing song isn't already visible in the viewport.
-     */
     fun scrollToCurrentSong(
         recyclerView: RecyclerView,
         songs: List<Song>,
@@ -140,10 +136,8 @@ object PlaybackOriginTracker {
         }
         val targetAdapterPosition = songIndex + positionOffset
 
-        // Disable RecyclerView change animations so the highlight switches cleanly with no ghosting
         (recyclerView.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
 
-        // Skip redundant rebinds when the same song fires both onPlayingMetaChanged & onPlayStateChanged
         if (previousPosition != targetAdapterPosition) {
             if (previousPosition != RecyclerView.NO_POSITION) {
                 adapter?.notifyItemChanged(previousPosition)
@@ -151,7 +145,6 @@ object PlaybackOriginTracker {
             adapter?.notifyItemChanged(targetAdapterPosition)
         }
 
-        // Scroll only if the current song is off-screen or near the very edge
         recyclerView.post {
             val lm = recyclerView.layoutManager
             if (lm is LinearLayoutManager) {

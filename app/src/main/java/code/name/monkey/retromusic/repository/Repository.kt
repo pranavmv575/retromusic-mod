@@ -20,6 +20,7 @@ import androidx.lifecycle.map
 import code.name.monkey.retromusic.*
 import code.name.monkey.retromusic.db.*
 import code.name.monkey.retromusic.fragments.search.Filter
+import code.name.monkey.retromusic.helper.SongRatingManager
 import code.name.monkey.retromusic.model.*
 import code.name.monkey.retromusic.model.smartplaylist.NotPlayedPlaylist
 import code.name.monkey.retromusic.network.LastFMService
@@ -349,9 +350,7 @@ class RealRepository(
     }
 
     override suspend fun favoritePlaylistHome(): Home {
-        val songs = favoritePlaylistSongs().map {
-            it.toSong()
-        }
-        return Home(songs, FAVOURITES, R.string.favorites)
+        val songs = SongRatingManager.getRatedSongsOrdered(context, allSongs())
+        return Home(songs, FAVOURITES, R.string.rated_songs)
     }
 }
